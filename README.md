@@ -15,12 +15,15 @@
 - [Technical Stack](#technical-stack)
 - [Getting Started](#getting-started)
   - [Prerequisites](#prerequisites)
+    - [For Only Viewing the Frontend Locally](#for-only-viewing-the-frontend-locally)
+    - [To Optionally Deploy the Backend/Smart Contract Yourself](#to-optionally-deploy-the-backendsmart-contract-yourself)
   - [Clone the Repository](#clone-the-repository)
-  - [Backend (Smart Contract)](#backend-smart-contract)
-  - [Frontend (Dashboard)](#frontend-dashboard)
+  - [View the Frontend (Dashboard)](#view-the-frontend-dashboard)
   - [Using the Dashboard](#using-the-dashboard)
-  - [Deployment (Sepolia)](#deployment-sepolia)
+  - [Deploy the Smart Contract (Sepolia)](#deploy-the-smart-contract-sepolia)
 - [Diagrams \& Visuals](#diagrams--visuals)
+  - [Recovery Flow](#recovery-flow)
+  - [Recovery Dashboard Preview](#recovery-dashboard-preview)
 - [Links And References](#links-and-references)
 - [License](#license)
 
@@ -58,12 +61,22 @@ This project is an educational demonstration of a smart contract wallet with soc
 
 
 ## Getting Started
+To only view the Recoverable Account Abstraction frontend without cloning the repository, visit this link: https://recoverable-aa.vercel.app.
+
+To view the Recoverable Account Abstraction frontend locally (and optionally deploy the smart contract yourself), follow the directions below. 
+
 ### Prerequisites
-- [Foundry](https://getfoundry.sh/)
+#### For Only Viewing the Frontend Locally
 - Node.js (v18+) and npm
+- A WalletConnect project ID (see [WalletConnect](https://dashboard.walletconnect.com/sign-in))
+- A `.env` file for `recoverable-aa-frontend/`
+
+#### To Optionally Deploy the Backend/Smart Contract Yourself
+- [Foundry](https://getfoundry.sh/)
 - A keystore account created with `cast wallet import` (see [Foundry Documentation](https://www.getfoundry.sh/cast/wallet-operations#create-a-keystore))
 - An RPC URL for Sepolia (e.g., from [Alchemy](https://www.alchemy.com/) or [Infura](https://infura.io/))
-- Two `.env` files (for recoverable-aa-frontend and recoverable-aa-backend)
+- An Etherscan API key for contract verification (see [Etherscan](https://etherscan.io/login))
+- A `.env` file for `recoverable-aa-backend/`
 
 
 ### Clone the Repository
@@ -72,49 +85,44 @@ git clone https://github.com/vridhib/recoverable-aa
 cd recoverable-aa
 ```
 
-
-### Backend (Smart Contract)
-Modify `recoverable-aa-backend/.env` to include a burner wallet address. This is only used for tests; any address (e.g., a dummy) is fine:
-```bash
-BURNER_WALLET_ADDRESS=0x0000000000000000000000000000000000000000
-```
-Then, run the following commands:
-```bash
-cd recoverable-aa-backend
-forge build
-forge test
-```
-
-
-### Frontend (Dashboard)
-Modify `recoverable-aa-frontend/.env` to include your API key:
+### View the Frontend (Dashboard)
+Copy the variable in `recoverable-aa-frontend/.env.example` to `recoverable-aa-frontend/.env` and fill in your WalletConnect project ID. This WalletConnect project ID is required for the frontend to function. 
 ```bash
 VITE_WALLET_CONNECT_PROJECT_ID=your_wallet_connect_id
 ```
 Then, run the following commands:
 ```bash
-cd ../recoverable-aa-frontend
+cd recoverable-aa-frontend
 npm install
 npm run dev
 ```
-Now, open http://localhost:5173/ to view the dashboard.
+Now, open http://localhost:5173/ to view the dashboard. 
 
 
 ### Using the Dashboard
-Connect your wallet (e.g., MetaMask) to view the dashboard.
+Connect your wallet (e.g., MetaMask) to view the dashboard. Visit the 'Info', 'Guardians', 'Recovery', and 'Wallet' to view the different functions. To see the recovery flow process in the UI, click on the 'Recovery' tab and initiate a recovery proposal.
 
 
-### Deployment (Sepolia) 
-Modify `recoverable-aa-backend/.env` to include your API keys and an address (with SepoliaETH):
-```bash
+### Deploy the Smart Contract (Sepolia)
+To deploy the contract yourself, follow the directions below.
+
+Copy the variables in `recoverable-aa-backend/.env.example` to `recoverable-aa-backend/.env` and fill in your values. Ensure that the burner wallet address is funded with SepoliaETH.
+```
 SEPOLIA_RPC_URL=your_rpc_url
 ETHERSCAN_API_KEY=your_etherscan_key
-BURNER_WALLET_ADDRESS=your_burner_wallet_address
+BURNER_WALLET_ADDRESS=burner_wallet_address_associated_with_your_keystore_account
 ```
 
-Modify `recoverable-aa-backend/Makefile` and replace `sepolia-deployer` with the name of your account (e.g., `my-account`):
+Modify `recoverable-aa-backend/Makefile` and replace `sepolia-deployer` with the name of your keystore account (e.g., `my-account`):
+```Makefile
+deploy-recoverable-account :; forge script script/DeployRecoverable.s.sol --rpc-url $(SEPOLIA_RPC_URL) --account sepolia-deployer --broadcast --verify --etherscan-api-key $(ETHERSCAN_API_KEY) -vvvv
+```
+
+Verify that the contracts compile properly and pass all tests:
 ```bash
-forge script script/DeployRecoverable.s.sol --rpc-url $(SEPOLIA_RPC_URL) --account sepolia-deployer --broadcast --verify --etherscan-api-key $(ETHERSCAN_API_KEY) -vvvv
+cd recoverable-aa-backend
+forge build
+forge test
 ```
 
 Deploy the RecoverableAccount contract:
@@ -123,13 +131,13 @@ make deploy-recoverable-account
 ```
 
 Modify `recoverable-aa-frontend/src/config/contract.ts` and update `recoverableAccountAddress` to use your deployed contract address:
-```JSX
+```ts
 export const recoverableAccountAddress = "0xC968B487f31Ad5632C675248aF5E9e4a00A6F61B"
 ```
 
 
 ## Diagrams & Visuals
-**Recovery Flow**
+### Recovery Flow
 ```mermaid
 sequenceDiagram
     actor User as Anyone
@@ -148,7 +156,7 @@ sequenceDiagram
     Contract-->>Owner: ownership transferred
 ```
 
-**Dashboard Preview**
+### Recovery Dashboard Preview
 ![Account Recovery Dashboard](./assets/recoverable-account-dashboard.png)
  
 
@@ -156,7 +164,7 @@ sequenceDiagram
 - [RecoverableAccount on Sepolia Etherscan](https://sepolia.etherscan.io/address/0xC968B487f31Ad5632C675248aF5E9e4a00A6F61B)
 - [Cyfrin Updraft Course](https://updraft.cyfrin.io/courses/advanced-foundry)
 - [Original Cyfrin Project](https://github.com/Cyfrin/minimal-account-abstraction)
-
+- [Vercel Deployment Link](https://recoverable-aa.vercel.app)
 
 ## License
 This project is licensed under the MIT License. See the [full license text](https://opensource.org/licenses/MIT) for details.
